@@ -8,7 +8,7 @@ const eslintConfig = defineConfig([
   {
     // Data collectors are Node.js CommonJS scripts. The application itself
     // remains covered by the stricter Next.js/TypeScript rules above.
-    files: ["scripts/**/*.js"],
+    files: ["scripts/**/*.js", "tests/**/*.js"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
       "@typescript-eslint/no-unused-vars": "off",

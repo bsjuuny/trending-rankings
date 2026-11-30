@@ -10,7 +10,7 @@
 
 1.  **크롤링**: 여러 커뮤니티(디시, 루리웹 등)와 증권사 사이트에서 실시간 랭킹을 가져옵니다.
 2.  **점수 계산 (Weighting)**: 조회수뿐만 아니라 "갑자기 언급이 늘어난 키워드"에 높은 점수를 줍니다.
-3.  **마인드맵 배치**: `src/components/mindmap/` 로직이 데이터를 받아서, 점수가 높은 키워드를 큰 글씨로 화면 중앙에 배치합니다.
+3.  **마인드맵 배치**: `src/components/RealTimeRanking.tsx`/`RankingCard.tsx`가 데이터를 받아서, 점수가 높은 키워드를 큰 글씨로 화면 중앙에 배치합니다. (`src/components/mindmap/` 폴더는 존재하지 않습니다.)
 
 ---
 
@@ -32,7 +32,10 @@
 2.  `package.json`의 `collect:all` 스크립트에 이 파일을 추가하면 시스템에 편입됩니다.
 
 ### 광고성 키워드를 거르고 싶다면?
-- `lib/filter.js` 파일을 열어 금칙어 목록이나 정규 표현식을 추가하세요. 마인드맵이 깨끗해집니다.
+- 별도의 `lib/filter.js`는 없습니다. 필터링 로직은 각 `scripts/collect-*.js` 안에 개별적으로 들어 있으니, 손대려는 소스의 수집기 파일을 직접 여세요.
+
+### 이 프로젝트의 스케줄링은 여기 없음
+- `node-cron`이 package.json에 있지만 실제로 쓰이진 않습니다. 실제 정기 실행은 외부 저장소 `c:/github/scheduler`(`cron-trending-rankings.mjs`, `run-trending-rankings-hidden.vbs`, Windows Task Scheduler)에서 이 프로젝트의 `npm run build:push`를 시간 맞춰 실행하는 방식입니다. 이 저장소 안에 새 크론을 만들 필요는 없습니다.
 
 ---
 
@@ -47,9 +50,10 @@
 ---
 
 ## 📁 주요 폴더 설명
-- `scripts/`: 수집 엔진들의 집합소. 각 소스별로 코드가 분리되어 있어 유지보수가 쉽습니다.
-- `src/components/mindmap/`: 이 프로젝트의 핵심인 마인드맵 시각화 로직이 담긴 곳입니다. (Tailwind CSS 4가 사용되었습니다.)
-- `public/data/`: `mindmap.json` (웹 출력용)과 `summary.txt` (알림용)가 사는 곳입니다.
+- `scripts/collect-*.js`: 소스별 크롤러 (community, stocks, ipo, global-buzz, daiso, digital). 각 소스별로 코드가 분리되어 있어 유지보수가 쉽습니다.
+- `scripts/utils/korean-nlp.js`, `scripts/utils/kiwi_nlp.py`: 한국어 형태소 분석.
+- `src/components/RealTimeRanking.tsx`, `RankingCard.tsx`: 이 프로젝트의 핵심인 마인드맵/랭킹 시각화 로직 (Tailwind CSS 4 사용).
+- `public/data/`: `mindmap.json`, `mindmap_stocks.json`, `mindmap_ipo.json`, `mindmap_daiso.json`, `mindmap_digital.json`, `global-buzz.json` (웹 출력용)과 `summary.txt` (알림용)가 사는 곳입니다.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

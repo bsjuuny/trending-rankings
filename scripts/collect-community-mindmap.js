@@ -5,9 +5,9 @@
  */
 
 const cheerio = require('cheerio');
-const fs = require('fs');
-const path = require('path');
 const KoreanNLP = require('./utils/korean-nlp');
+const { writeMindmap } = require('./utils/write-mindmap');
+const { decodeKoreanHtml } = require('./utils/decode-html');
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
@@ -49,7 +49,7 @@ async function main() {
     try {
         const res = await fetch('https://www.todayhumor.co.kr/board/list.php?table=bestofbest', { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(10000) });
         const buf = await res.arrayBuffer();
-        const html = new TextDecoder('euc-kr').decode(buf);
+        const html = decodeKoreanHtml(buf);
         const $ = cheerio.load(html);
         $('.subject a').each((_i, el) => {
             const text = $(el).text().trim();
@@ -76,10 +76,7 @@ async function main() {
         .slice(0, 50)
         .map(([text, value]) => ({ text, value }));
 
-    const outDir = path.join(__dirname, '..', 'public', 'data');
-    if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
-    fs.writeFileSync(path.join(outDir, 'mindmap.json'), JSON.stringify(sorted, null, 2), 'utf8');
-    console.log(`[collect-community-mindmap] 완료: ${sorted.length}개 키워드 저장`);
+    writeMindmap('mindmap.json', sorted, '[collect-community-mindmap]');
 }
 
 main().catch(e => {

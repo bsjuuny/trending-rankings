@@ -111,7 +111,8 @@ async function getDaumRankings() {
     }
 }
 
-async function getCommunityKeywords(fs) {
+// 텔레그램 요약용 키워드만 만든다. 웹용 mindmap.json은 collect-community-mindmap.js가 담당한다.
+async function getCommunityKeywords() {
     const titles = [];
     try {
         const response1 = await fetch('https://m.ruliweb.com/best', { headers: { 'User-Agent': USER_AGENT } });
@@ -132,14 +133,9 @@ async function getCommunityKeywords(fs) {
         .sort((a, b) => b[1] - a[1])
         .filter(w => w[1] > 1);
 
-    if (fs) {
-        if (!fs.existsSync('public/data')) fs.mkdirSync('public/data', { recursive: true });
-        fs.writeFileSync('public/data/mindmap.json', JSON.stringify(sortedWords.slice(0, 50).map(w => ({ text: w[0], value: w[1] })), null, 2), 'utf8');
-    }
-
     const keywords = sortedWords.slice(0, 20);
     if (keywords.length > 0) {
-        return keywords.map((w, i) => `${i + 1}. ${w[0]} (${w[1]}회)`).join('\n');
+        return keywords.map((w, i) => `${i + 1}. ${w[0]} (${w[1]}점)`).join('\n');
     }
     return '데이터를 가져올 수 없습니다.';
 }
@@ -152,7 +148,7 @@ async function getJSONMindmap(fs, filename, title) {
         const items = Array.isArray(data) ? data : (data.items || []);
         const keywords = items.slice(0, 20); // 상위 20개
         if (keywords.length > 0) {
-            return keywords.map((w, i) => `${i + 1}. ${w.text} (${w.value}회)`).join('\n');
+            return keywords.map((w, i) => `${i + 1}. ${w.text} (${w.value}점)`).join('\n');
         }
         return '수집된 키워드가 없습니다.';
     } catch (e) {
@@ -168,7 +164,7 @@ async function main() {
         getGoogleTrends(),
         getSignalRankings(),
         getDaumRankings(),
-        getCommunityKeywords(fs) // 20개 가져오도록 내부 수정 필요
+        getCommunityKeywords()
     ]);
 
     // 주식 및 공모주 마인드맵 추가 로드

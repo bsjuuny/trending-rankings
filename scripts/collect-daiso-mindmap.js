@@ -5,9 +5,8 @@
  */
 
 const cheerio = require('cheerio');
-const fs = require('fs');
-const path = require('path');
 const KoreanNLP = require('./utils/korean-nlp');
+const { writeMindmap } = require('./utils/write-mindmap');
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
@@ -83,11 +82,7 @@ async function main() {
         .slice(0, 50)
         .map(([text, value]) => ({ text, value }));
 
-    const outDir = path.join(__dirname, '..', 'public', 'data');
-    if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
-    
-    fs.writeFileSync(path.join(outDir, 'mindmap_daiso.json'), JSON.stringify(sorted, null, 2), 'utf8');
-    console.log(`[collect-daiso-mindmap] 완료: ${sorted.length}개 키워드 저장`);
+    writeMindmap('mindmap_daiso.json', sorted, '[collect-daiso-mindmap]');
 }
 
 main().catch(e => {

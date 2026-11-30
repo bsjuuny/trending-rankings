@@ -11,6 +11,8 @@ const GENERAL_STOPWORDS = [
   '국내', '해외', '글로벌', '오늘의', '이번주', '지난주', '이미지', '본문',
   '더보기', '보내기', '출처', '기자', '조회수', '게시판', '공지', '링크',
   'jpg', 'jpeg', 'png', 'gif', 'webp',
+  '베플', 'BEST', '유게', '루리웹', '더쿠', '근황', '생각', '예전',
+  '이제', '세상', '올해', '대신', '이상', '이하', '물건', '당일', '최고', '중요', '기준', '연속', '특징', '이해', '역대', '나라', '대형',
 ];
 
 const QUALITY_STOPWORDS = [
@@ -67,6 +69,13 @@ const COMPOUND_ALIASES = new Map([
 ]);
 
 const KIWI_SCRIPT = path.join(__dirname, 'kiwi_nlp.py');
+const KIWI_TIMEOUT_MS = 60000;
+
+// 두 글자 영문 대문자는 AI·TV·LG처럼 살리되, 일반 영단어는 잡음으로 본다.
+const SHORT_LATIN_NOISE = new Set([
+  'OK', 'NO', 'VS', 'MY', 'IN', 'ON', 'TO', 'OF', 'AT', 'BY', 'IS', 'IT', 'GO', 'UP', 'WE', 'ME', 'HE',
+  'OO', 'XX', 'AM', 'PM',
+]);
 
 const POSTPOSITIONS = [
   '으로부터', '로부터', '에게서', '에서도', '에서는', '으로써', '으로서', '이라서',
@@ -96,17 +105,23 @@ function normalizeToken(token) {
     .trim();
 }
 
-function normalizeText(text) {
-  let normalized = String(text || '').normalize('NFKC').replace(CLEANUP_PATTERN, ' ');
-  for (const [from, to] of COMPOUND_ALIASES) {
-    normalized = normalized.replace(new RegExp(from, 'gi'), to);
-  }
-  return normalized.replace(/\s+/g, ' ').trim();
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
 }
+
+// 영문·숫자 단어 안쪽은 건드리지 않는다 ("스페이스 xbox"가 "스페이스Xbox"가 되지 않도록).
+function latinBoundedPattern(source) {
+  return `(?<![A-Za-z0-9])${source}(?![A-Za-z0-9])`;
+}
+
+const ALIAS_PATTERNS = [...COMPOUND_ALIASES].map(([from, to]) => [
+  new RegExp(latinBoundedPattern(escapeRegExp(from)), 'gi'),
+  to,
+]);
 
 class KoreanNLP {
   constructor() {
-    this.stopwords = new Set(DEFAULT_STOPWORDS);
+    this.stopwords = new Set([...DEFAULT_STOPWORDS].map((word) => word.toLowerCase()));
     this.dictionary = new Set(DEFAULT_DICTIONARY);
     this.sourceWeights = {
       title: 1.5,
@@ -118,6 +133,33 @@ class KoreanNLP {
       default: 1.0,
     };
     this.loadFeedback();
+    this.buildDictionaryIndex();
+  }
+
+  buildDictionaryIndex() {
+    this.dictionaryByLower = new Map([...this.dictionary].map((word) => [word.toLowerCase(), word]));
+    const latinWords = [...this.dictionary]
+      .filter((word) => /[A-Za-z]/.test(word))
+      .sort((a, b) => b.length - a.length)
+      .map(escapeRegExp);
+    this.dictionaryCasePattern = latinWords.length
+      ? new RegExp(latinBoundedPattern(`(?:${latinWords.join('|')})`), 'gi')
+      : null;
+  }
+
+  // 두 토크나이저가 같은 입력을 받도록 말머리·URL 제거, 별칭, 사전 대소문자를 여기서 맞춘다.
+  normalizeText(text) {
+    let normalized = String(text || '').normalize('NFKC').replace(CLEANUP_PATTERN, ' ');
+    for (const [pattern, to] of ALIAS_PATTERNS) {
+      normalized = normalized.replace(pattern, to);
+    }
+    if (this.dictionaryCasePattern) {
+      normalized = normalized.replace(
+        this.dictionaryCasePattern,
+        (match) => this.dictionaryByLower.get(match.toLowerCase()) || match,
+      );
+    }
+    return normalized.replace(/\s+/g, ' ').trim();
   }
 
   loadFeedback() {
@@ -127,7 +169,7 @@ class KoreanNLP {
       const feedback = JSON.parse(fs.readFileSync(feedbackPath, 'utf8'));
 
       for (const word of feedback.stopwords || []) {
-        if (typeof word === 'string' && word.trim()) this.stopwords.add(word.trim());
+        if (typeof word === 'string' && word.trim()) this.stopwords.add(word.trim().toLowerCase());
       }
       for (const word of feedback.dictionary || []) {
         if (typeof word === 'string' && word.trim()) this.dictionary.add(word.trim());
@@ -162,16 +204,27 @@ class KoreanNLP {
     return word;
   }
 
-  isNoise(token) {
+  isNoise(token, options = {}) {
     const word = normalizeToken(token);
     if (word.length < 2 || word.length > 28) return true;
-    if (this.stopwords.has(word)) return true;
-    if (/^\d+$/.test(word)) return true;
-    if (/^\d+(개|명|원|억|조|분|시|일|월|년|회|주|kg|g|GB|TB|%|퍼센트)$/i.test(word)) return true;
+    // 인코딩이 깨진 제목에서 나오는 제어문자·대체문자는 키워드가 될 수 없다.
+    if (/[\u0000-\u001f\u0080-\u009f�]/.test(word)) return true;
+    // 불용어가 사전보다 우선한다. 네이버는 형태소 분석용으로만 사전에 두고 키워드로는 내보내지 않는다.
+    if (this.stopwords.has(word.toLowerCase())) return true;
+    if (this.dictionary.has(word)) return false;
+    if (/^[\d.,:/-]+$/.test(word)) return true;
+    if (/^\d+[가-힣]{1,2}$/.test(word)) return true;
+    if (/^\d+(kg|mg|g|ml|cm|mm|km|%)$/.test(word)) return true;
+    if (/^\d+(GB|TB|MB|Hz|W|mAh)$/i.test(word)) return true;
+    if (/^\d+퍼센트$/.test(word)) return true;
     if (/^[A-Za-z]$/.test(word)) return true;
-    if (/^[가-힣][은는이가을를]$/.test(word)) return true;
-    if (!HANGUL_PATTERN.test(word) && word.length < 3) return true;
-    if (/TOP\d+/i.test(word)) return true;
+    // 규칙 토크나이저만 어절 끝 조사가 남는다. Kiwi가 명사로 판정한 주가·물가·국가는 지우지 않는다.
+    if (options.ruleTokenizer && /^[가-힣][은는이가을를]$/.test(word)) return true;
+    if (!HANGUL_PATTERN.test(word) && word.length < 3) {
+      if (!/^([A-Z]{2}|\d[A-Z]|[A-Z]\d|[A-Z][#+])$/.test(word)) return true;
+      if (SHORT_LATIN_NOISE.has(word)) return true;
+    }
+    if (/(^|[^A-Za-z])TOP\d+/i.test(word)) return true;
     if (/^(the|and|for|with|from|into|over|under|sale)$/i.test(word)) return true;
     if (/^[ㄱ-ㅎㅏ-ㅣ]+$/.test(word)) return true;
     if (/^[가-힣]{2,3}(하다|한다|했다|된다|됐다)$/.test(word)) return true;
@@ -181,13 +234,13 @@ class KoreanNLP {
 
   extractNouns(text, options = {}) {
     const source = options.source || 'default';
-    const cleanText = normalizeText(text);
+    const cleanText = this.normalizeText(text);
     const matches = cleanText.match(TOKEN_PATTERN) || [];
     const tokens = [];
 
     matches.forEach((raw, index) => {
       const word = this.stripSuffix(raw);
-      if (this.isNoise(word)) return;
+      if (this.isNoise(word, { ruleTokenizer: true })) return;
 
       tokens.push({
         text: word,
@@ -200,14 +253,14 @@ class KoreanNLP {
     return tokens;
   }
 
-  analyzeWithKiwi(texts) {
+  analyzeWithKiwi(texts, extraDictionary = []) {
+    if (texts.length === 0) return [];
     if (!fs.existsSync(KIWI_SCRIPT)) return null;
 
     const python = process.env.KOREAN_NLP_PYTHON || 'python';
     const payload = {
-      texts: texts.map((item) => String(typeof item === 'string' ? item : item?.text || '')),
-      dictionary: [...this.dictionary],
-      aliases: Object.fromEntries(COMPOUND_ALIASES),
+      texts: texts.map((item) => this.normalizeText(typeof item === 'string' ? item : item?.text)),
+      dictionary: [...this.dictionary, ...extraDictionary],
     };
 
     const result = spawnSync(python, [KIWI_SCRIPT], {
@@ -219,79 +272,111 @@ class KoreanNLP {
         PYTHONIOENCODING: 'utf-8',
       },
       maxBuffer: 1024 * 1024 * 16,
+      timeout: KIWI_TIMEOUT_MS,
       windowsHide: true,
     });
 
     if (result.status !== 0 || !result.stdout) {
-      if (!this._kiwiWarned) {
-        const message = (result.stderr || result.error?.message || 'unknown error').trim();
-        console.warn(`[KoreanNLP] Kiwi unavailable, falling back to rule tokenizer: ${message}`);
-        this._kiwiWarned = true;
-      }
+      this.warnKiwiFallback((result.error?.message || result.stderr || 'unknown error').trim());
       return null;
     }
 
+    let documents;
     try {
-      const parsed = JSON.parse(result.stdout);
-      if (!Array.isArray(parsed.documents)) return null;
-      return parsed.documents;
+      documents = JSON.parse(result.stdout).documents;
     } catch (err) {
-      if (!this._kiwiWarned) {
-        console.warn(`[KoreanNLP] Kiwi output parse failed, falling back to rule tokenizer: ${err.message}`);
-        this._kiwiWarned = true;
-      }
+      this.warnKiwiFallback(`output parse failed: ${err.message}`);
       return null;
     }
+
+    if (!this.isValidKiwiOutput(documents, texts.length)) {
+      this.warnKiwiFallback(`invalid output for ${texts.length} documents`);
+      return null;
+    }
+    return documents;
+  }
+
+  isValidKiwiOutput(documents, expectedLength) {
+    return Array.isArray(documents)
+      && documents.length === expectedLength
+      && documents.every((tokens) => Array.isArray(tokens) && tokens.every((token) => typeof token === 'string'));
+  }
+
+  warnKiwiFallback(message) {
+    if (this._kiwiWarned) return;
+    console.warn(`[KoreanNLP] Kiwi unavailable, falling back to rule tokenizer: ${message}`);
+    this._kiwiWarned = true;
   }
 
   getTrendScores(texts, options = {}) {
-    const scores = {};
-    const docCounts = {};
+    const stats = new Map();
     const source = options.source || 'default';
     const sourceWeight = Number(this.sourceWeights[source] || this.sourceWeights.default || 1);
     const inputTexts = Array.isArray(texts) ? texts : [];
-    const kiwiDocuments = options.useKiwi === false ? null : this.analyzeWithKiwi(inputTexts);
+    // 수집 때 알게 된 종목·회사명을 이번 분석에서만 사전처럼 써서 이름이 쪼개지지 않게 한다.
+    const extraWords = new Set(
+      (options.dictionary || [])
+        .map((word) => String(word || '').normalize('NFKC').trim())
+        .filter((word) => word.length >= 2),
+    );
+    const isKnownWord = (word) => this.dictionary.has(word) || extraWords.has(word);
+    const kiwiDocuments = options.useKiwi === false
+      ? null
+      : this.analyzeWithKiwi(inputTexts, [...extraWords]);
 
     for (const [docIndex, item] of inputTexts.entries()) {
       const text = typeof item === 'string' ? item : item?.text;
       const itemSource = typeof item === 'string' ? source : item?.source || source;
       const itemSourceWeight = Number(this.sourceWeights[itemSource] || sourceWeight);
       const nouns = kiwiDocuments
-        ? kiwiDocuments[docIndex].map((token, index) => ({
-          text: this.stripSuffix(token),
-          isFirst: index === 0,
-          source: itemSource,
-          inDictionary: this.dictionary.has(this.stripSuffix(token)),
-        })).filter((token) => !this.isNoise(token.text))
-        : this.extractNouns(text, { source: itemSource });
-      const unique = new Set();
+        ? kiwiDocuments[docIndex].map((token, index) => {
+          // JYP Ent. 처럼 끝에 점이 있는 종목명도 랭킹의 이름과 똑같이 유지한다.
+          const word = extraWords.has(token) ? token : normalizeToken(token);
+          return {
+            text: word,
+            isFirst: index === 0,
+            source: itemSource,
+            inDictionary: isKnownWord(word),
+          };
+        }).filter((token) => !this.isNoise(token.text))
+        : this.extractNouns(text, { source: itemSource }).map((token) => ({
+          ...token,
+          inDictionary: isKnownWord(token.text),
+        }));
 
+      // 한 제목 안의 반복은 한 번만 센다. 확산 정도는 문서 수로 본다.
+      const uniqueNouns = new Map();
       for (const noun of nouns) {
+        const key = noun.text.toLowerCase();
+        if (!uniqueNouns.has(key)) uniqueNouns.set(key, noun);
+      }
+
+      for (const [key, noun] of uniqueNouns) {
         const firstWeight = noun.isFirst ? 1.25 : 1.0;
         const dictionaryWeight = noun.inDictionary ? 1.35 : 1.0;
         const lengthWeight = noun.text.length >= 4 ? 1.08 : 1.0;
         const weight = firstWeight * dictionaryWeight * lengthWeight * itemSourceWeight;
 
-        scores[noun.text] = (scores[noun.text] || 0) + weight;
-        unique.add(noun.text);
-      }
-
-      for (const noun of unique) {
-        docCounts[noun] = (docCounts[noun] || 0) + 1;
+        const stat = stats.get(key) || { score: 0, docCount: 0, forms: new Map() };
+        stat.score += weight;
+        stat.docCount += 1;
+        stat.forms.set(noun.text, (stat.forms.get(noun.text) || 0) + 1);
+        stats.set(key, stat);
       }
     }
 
-    const totalDocs = Array.isArray(texts) ? texts.length : 0;
-    const tooCommonThreshold = Math.max(8, totalDocs * 0.35);
+    const commonDocLimit = Math.max(8, inputTexts.length * 0.35);
+    const scores = Object.create(null);
 
-    for (const word of Object.keys(scores)) {
-      if (this.stopwords.has(word) || docCounts[word] > tooCommonThreshold) {
-        delete scores[word];
-        continue;
-      }
+    for (const [key, stat] of stats) {
+      // 너무 흔한 일반어는 감점만 한다. 삭제하면 그날 가장 뜨거운 키워드가 사라진다.
+      const mostUsedForm = [...stat.forms].sort((a, b) => b[1] - a[1])[0][0];
+      const inDictionary = this.dictionaryByLower.has(key) || extraWords.has(mostUsedForm);
+      const commonPenalty = !inDictionary && stat.docCount > commonDocLimit ? commonDocLimit / stat.docCount : 1;
+      const documentFrequencyBoost = Math.min(1.35, 1 + Math.max(0, stat.docCount - 1) * 0.08);
+      const displayForm = this.dictionaryByLower.get(key) || mostUsedForm;
 
-      const documentFrequencyBoost = Math.min(1.35, 1 + Math.max(0, docCounts[word] - 1) * 0.08);
-      scores[word] = Math.round(scores[word] * documentFrequencyBoost * 10) / 10;
+      scores[displayForm] = Math.round(stat.score * commonPenalty * documentFrequencyBoost * 10) / 10;
     }
 
     return scores;

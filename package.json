@@ -16,7 +16,8 @@
     "collect:digital": "node scripts/collect-digital-mindmap.js",
     "collect:all": "npm run collect:community && npm run collect:stocks && npm run collect:ipo && npm run collect:global && npm run collect:daiso && npm run collect:digital",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "cheerio": "^1.2.0",

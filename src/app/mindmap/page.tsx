@@ -230,7 +230,7 @@ export default function MindmapPage() {
                                         fontSize={12} 
                                         fontWeight={700}
                                     >
-                                        {w.value}{category === 'community' ? '회' : ''}
+                                        {w.value}{category === 'community' ? '점' : ''}
                                     </text>
                                 </g>
                             );
