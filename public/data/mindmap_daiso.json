@@ -1,106 +1,98 @@
 [
   {
-    "text": "맥세이프",
-    "value": 9.8
-  },
-  {
-    "text": "갤럭시",
-    "value": 9
-  },
-  {
-    "text": "케이블",
-    "value": 8
-  },
-  {
-    "text": "배터리",
-    "value": 7.5
-  },
-  {
     "text": "아이폰",
-    "value": 6.6
-  },
-  {
-    "text": "알리",
-    "value": 6.1
-  },
-  {
-    "text": "청소",
-    "value": 6
-  },
-  {
-    "text": "AMD",
-    "value": 5.2
-  },
-  {
-    "text": "마우스",
-    "value": 5.2
-  },
-  {
-    "text": "만년필",
-    "value": 5.2
-  },
-  {
-    "text": "알뜰",
-    "value": 4.9
-  },
-  {
-    "text": "이상",
-    "value": 4.2
-  },
-  {
-    "text": "이하",
-    "value": 4.2
-  },
-  {
-    "text": "요금",
-    "value": 4.2
-  },
-  {
-    "text": "에어컨",
-    "value": 4.2
-  },
-  {
-    "text": "아이스",
-    "value": 4.2
-  },
-  {
-    "text": "블루",
-    "value": 4.2
-  },
-  {
-    "text": "S25",
-    "value": 4.2
-  },
-  {
-    "text": "외장",
-    "value": 3.9
-  },
-  {
-    "text": "쿠팡",
-    "value": 3.9
-  },
-  {
-    "text": "SSD",
-    "value": 3.6
+    "value": 16.4
   },
   {
     "text": "케이스",
+    "value": 15.9
+  },
+  {
+    "text": "알뜰",
+    "value": 6.3
+  },
+  {
+    "text": "냄새",
+    "value": 6.3
+  },
+  {
+    "text": "판매",
+    "value": 6
+  },
+  {
+    "text": "요금",
+    "value": 6
+  },
+  {
+    "text": "프로",
+    "value": 6
+  },
+  {
+    "text": "AI",
+    "value": 5.6
+  },
+  {
+    "text": "애플케어",
+    "value": 4.5
+  },
+  {
+    "text": "라면",
+    "value": 4.5
+  },
+  {
+    "text": "AMD",
+    "value": 4.5
+  },
+  {
+    "text": "쿠팡",
+    "value": 4.4
+  },
+  {
+    "text": "맥스",
+    "value": 4.2
+  },
+  {
+    "text": "스팀",
+    "value": 4.2
+  },
+  {
+    "text": "머신",
+    "value": 4.2
+  },
+  {
+    "text": "알리",
+    "value": 3.9
+  },
+  {
+    "text": "케이블",
+    "value": 3.9
+  },
+  {
+    "text": "유니클로",
     "value": 3.5
   },
   {
-    "text": "스탠드",
+    "text": "모기",
     "value": 3.2
   },
   {
-    "text": "자동차",
-    "value": 3.2
+    "text": "아이폰17",
+    "value": 3.1
   },
   {
     "text": "돈키호테",
     "value": 3.1
   },
   {
-    "text": "물건",
+    "text": "애플",
+    "value": 2.9
+  },
+  {
+    "text": "현관문",
+    "value": 2.9
+  },
+  {
+    "text": "양말",
     "value": 2.9
   },
   {
@@ -108,95 +100,55 @@
     "value": 2.9
   },
   {
-    "text": "냄새",
-    "value": 2.9
-  },
-  {
-    "text": "일본",
-    "value": 2.9
-  },
-  {
-    "text": "생각",
-    "value": 2.9
-  },
-  {
     "text": "BC250",
     "value": 2.8
   },
   {
-    "text": "삼성",
-    "value": 2.7
+    "text": "돌파",
+    "value": 2.6
+  },
+  {
+    "text": "페이",
+    "value": 2.6
+  },
+  {
+    "text": "스티커",
+    "value": 2.6
+  },
+  {
+    "text": "실버",
+    "value": 2.6
+  },
+  {
+    "text": "오토",
+    "value": 2.6
+  },
+  {
+    "text": "품질",
+    "value": 2.6
+  },
+  {
+    "text": "봉투",
+    "value": 2.6
+  },
+  {
+    "text": "시계",
+    "value": 2.6
+  },
+  {
+    "text": "에어컨",
+    "value": 2.6
   },
   {
     "text": "최초",
     "value": 2.6
   },
   {
-    "text": "이케아",
+    "text": "청소",
     "value": 2.6
   },
   {
-    "text": "스팀",
-    "value": 2.6
-  },
-  {
-    "text": "머신",
-    "value": 2.6
-  },
-  {
-    "text": "활성",
-    "value": 2.6
-  },
-  {
-    "text": "자급",
-    "value": 2.6
-  },
-  {
-    "text": "연습",
-    "value": 2.6
-  },
-  {
-    "text": "거치대",
-    "value": 2.6
-  },
-  {
-    "text": "eat",
-    "value": 2.6
-  },
-  {
-    "text": "분해",
-    "value": 2.6
-  },
-  {
-    "text": "냉각",
-    "value": 2.6
-  },
-  {
-    "text": "입점",
-    "value": 2.6
-  },
-  {
-    "text": "충전",
-    "value": 2.6
-  },
-  {
-    "text": "셀프",
-    "value": 2.6
-  },
-  {
-    "text": "CMOS",
-    "value": 2.6
-  },
-  {
-    "text": "교체",
-    "value": 2.6
-  },
-  {
-    "text": "보조",
-    "value": 2.6
-  },
-  {
-    "text": "선풍기",
-    "value": 2.6
+    "text": "맥세이프",
+    "value": 2.2
   }
 ]
