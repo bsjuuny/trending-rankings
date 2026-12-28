@@ -7,12 +7,14 @@ import { fetchSignalData } from '@/lib/api';
 
 interface RealTimeRankingProps {
     initialData: { domestic: RankingSource[], overseas: RankingSource[] };
+    // 삭제 요청 목록이 있으면 브라우저에서 원본을 다시 받지 않는다(목록 자체는 배포하지 않는다).
+    liveSignal?: boolean;
 }
 
-export default function RealTimeRanking({ initialData }: RealTimeRankingProps) {
+export default function RealTimeRanking({ initialData, liveSignal = true }: RealTimeRankingProps) {
     const [activeTab, setActiveTab] = useState<'domestic' | 'overseas'>('domestic');
     const [sources, setSources] = useState<RankingSource[]>(initialData.domestic);
-    const [signalLoading, setSignalLoading] = useState(true);
+    const [signalLoading, setSignalLoading] = useState(liveSignal);
 
     // 탭 전환 처리
     useEffect(() => {
@@ -20,7 +22,7 @@ export default function RealTimeRanking({ initialData }: RealTimeRankingProps) {
     }, [activeTab, initialData]);
 
     useEffect(() => {
-        if (typeof window === 'undefined' || activeTab !== 'domestic') return;
+        if (typeof window === 'undefined' || !liveSignal || activeTab !== 'domestic') return;
 
         const updateSignal = async () => {
             try {
@@ -45,7 +47,7 @@ export default function RealTimeRanking({ initialData }: RealTimeRankingProps) {
         };
 
         updateSignal();
-    }, [activeTab]);
+    }, [activeTab, liveSignal]);
 
     return (
         <div className="w-full flex flex-col gap-8">

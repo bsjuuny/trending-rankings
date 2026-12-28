@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import fs from 'fs';
 import path from 'path';
+import { isBlocked, loadBlocklist } from './blocklist';
 import { fetchDaumTrendKeywords } from './daum-trends';
 import { parseLenientJson, collapseWhitespace } from './lenient-json';
 export interface RankingItem {
@@ -274,8 +275,17 @@ export async function getAllRankings(): Promise<{ domestic: RankingSource[], ove
         getGlobalBuzz(),
     ]);
 
+    // 삭제 요청 목록에 있는 낱말은 빌드 결과에 싣지 않는다.
+    const terms = loadBlocklist();
+    const visible = (source: RankingSource): RankingSource => (terms.length === 0 ? source : {
+        ...source,
+        items: source.items
+            .filter((item) => !isBlocked(item.keyword, terms))
+            .map((item, index) => ({ ...item, rank: index + 1 })),
+    });
+
     return {
-        domestic: [nate, googleKR, signal, x, youtube, daum],
-        overseas: globalBuzzSources
+        domestic: [nate, googleKR, signal, x, youtube, daum].map(visible),
+        overseas: globalBuzzSources.map(visible)
     };
 }

@@ -6,7 +6,7 @@ on:
   # 워크플로우가 "요약 생성 + 텔레그램 알림" 스텝까지 별도로 다시 실행돼, 새
   # 파이프라인이 보낸 알림과 중복으로 발송된다 — 2026-04-24에 커밋 5개가 11분 안에
   # 몰렸을 때 실제로 이 경로로 알림이 여러 번 겹쳐 나간 이력이 있다(git log 참고).
-  # 수동으로 한 번 돌려야 할 때는 Actions 탭에서 workflow_dispatch로 실행한다.
+  # 2026-12-28 부터는 job 을 꺼 두었다(아래). 수동 실행해도 아무것도 하지 않는다.
   workflow_dispatch: {}
   # push:
   #   branches:
@@ -16,28 +16,33 @@ on:
   # schedule:
   #   - cron: '0 */2 * * *'
 
+permissions:
+  contents: read
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   build-and-deploy:
-    runs-on: self-hosted
+    # 사용 중지(2026-12-28): 같은 작업을 이 PC 의 scheduler(run-trending-rankings.mjs)가 한다. 저장소 쓰기 권한만으로
+    # PC 에서 코드가 실행되지 않도록 self-hosted 를 쓰지 않는다. 되살리기 전에 러너 격리부터 검토한다.
+    if: false
+    runs-on: ubuntu-latest
     defaults:
       run:
         shell: powershell -ExecutionPolicy Bypass -Command ". '{0}'"
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
 
       - name: Install dependencies
-        run: |
-          npm ci
-          if ($LASTEXITCODE -ne 0) { npm install }
+        # 잠금 파일과 다른 버전이 설치되지 않도록 npm install 대체 실행을 두지 않는다
+        run: npm ci
 
       - name: Build project
         run: npx next build
@@ -46,7 +51,7 @@ jobs:
         #   NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
 
       - name: ✨ Deploy to Cafe24 via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
@@ -66,6 +71,9 @@ jobs:
       - name: 📢 Notify Telegram on Success
         if: success()
         continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           # 1. Prepare components
           $h_b64 = "4pyFIDxiPlRyZW5kaW5nIFJhbmtpbmdzIOuwsO2PrCDshLHqs7UhPC9iPg=="
@@ -81,16 +89,19 @@ jobs:
           $msg = $header + "`n`n" + $divider + "`n" + $summary + "`n" + $divider + "`n`n" + $footer
           
           # 3. Send
-          $body = @{ chat_id = "${{ secrets.TELEGRAM_CHAT_ID }}"; text = $msg; parse_mode = "HTML" } | ConvertTo-Json
+          $body = @{ chat_id = $env:TELEGRAM_CHAT_ID; text = $msg; parse_mode = "HTML" } | ConvertTo-Json
           $bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
-          Invoke-RestMethod -Uri "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" -Method POST -Body $bytes -ContentType "application/json; charset=utf-8"
+          Invoke-RestMethod -Uri "https://api.telegram.org/bot$($env:TELEGRAM_BOT_TOKEN)/sendMessage" -Method POST -Body $bytes -ContentType "application/json; charset=utf-8"
 
       - name: 🚨 Notify Telegram on Failure
         if: failure()
         continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           $msg_b64 = "4p2MIDxiPlRyZW5kaW5nIFJhbmtpbmdzIOuwsO2PrCDsi6TtjKghPC9iPgoK67mM65OcIOuYkOuKlCDrsLDtj6wg6rO87KCV7JeQ7IScIOyYpOulmOqwgCDrsJzsg53tlojsirXri4jri6QuCvCflJcg66as7Y+s7KeA7Yag66asOiA8YSBocmVmPSJodHRwczovL2dpdGh1Yi5jb20vYnNqdXVueS90cmVuZGluZy1yYW5raW5ncy9hY3Rpb25zIj7tmZXsnbjtlZjquLA8L2E+"
           $msg = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($msg_b64))
-          $body = @{ chat_id = "${{ secrets.TELEGRAM_CHAT_ID }}"; text = $msg; parse_mode = "HTML" } | ConvertTo-Json
+          $body = @{ chat_id = $env:TELEGRAM_CHAT_ID; text = $msg; parse_mode = "HTML" } | ConvertTo-Json
           $bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
-          Invoke-RestMethod -Uri "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" -Method POST -Body $bytes -ContentType "application/json; charset=utf-8"
+          Invoke-RestMethod -Uri "https://api.telegram.org/bot$($env:TELEGRAM_BOT_TOKEN)/sendMessage" -Method POST -Body $bytes -ContentType "application/json; charset=utf-8"

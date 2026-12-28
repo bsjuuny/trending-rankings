@@ -7,6 +7,7 @@
 const cheerio = require('cheerio');
 const fs = require('fs');
 const path = require('path');
+const { isBlocked, loadBlocklist } = require('./utils/blocklist');
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
@@ -20,7 +21,7 @@ async function main() {
 
     // 1. BBC World News (RSS)
     try {
-        const res = await fetch('http://feeds.bbci.co.uk/news/world/rss.xml', { headers: { 'User-Agent': USER_AGENT } });
+        const res = await fetch('https://feeds.bbci.co.uk/news/world/rss.xml', { headers: { 'User-Agent': USER_AGENT } });
         const xml = await res.text();
         const $ = cheerio.load(xml, { xmlMode: true });
         $('item > title').each((i, el) => {
@@ -56,6 +57,11 @@ async function main() {
             if (item && item.title) result.hn.push({ text: item.title, value: 1 });
         }
     } catch (e) { console.warn('[global] Hacker News 실패:', e.message); }
+
+    const terms = loadBlocklist();
+    for (const key of Object.keys(result)) {
+        result[key] = result[key].filter((item) => !isBlocked(item.text, terms));
+    }
 
     const outDir = path.join(__dirname, '..', 'public', 'data');
     if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });

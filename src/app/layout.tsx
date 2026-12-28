@@ -39,6 +39,10 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <ThemeToggle />
         {children}
+        <footer className="py-6 text-center text-xs text-slate-500">
+          <p>공개된 순위·게시글 제목을 모아 보여줍니다. 이름이 실린 항목의 삭제 요청은 처리방침의 문의처로 보내 주세요.</p>
+          <a href="/privacy.html" className="underline">개인정보 처리방침 · 삭제 요청</a>
+        </footer>
       </body>
     </html>
   );

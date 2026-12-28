@@ -4,6 +4,7 @@ const { fetchDaumTrendKeywords } = require('./utils/daum-trends');
 const { parseLenientJson, collapseWhitespace } = require('./utils/lenient-json');
 const fs = require('fs');
 const path = require('path');
+const { dropBlockedLines } = require('./utils/blocklist');
 
 // .env 및 .env.local 수동 로드 로직 (node 직접 실행 대응)
 const loadEnv = () => {
@@ -157,6 +158,11 @@ async function getJSONMindmap(fs, filename, title) {
     }
 }
 
+// 로그에 봇 토큰이 남지 않게 가린다.
+function hideToken(text) {
+    return String(text).replace(/\d{6,}:[A-Za-z0-9_-]{20,}/g, '[token]').replace(/(--token\s+)("[^"]*"|\S+)/g, '$1[token]');
+}
+
 async function main() {
     const fs = require('fs');
     const [nate, google, signal, daum, comm] = await Promise.all([
@@ -182,7 +188,7 @@ async function main() {
     };
 
     // 1. 메인 리포트 (포털 실시간 순위 중심)
-    const mainSummary = [
+    const mainSummary = dropBlockedLines([
         formatSection('Nate 이슈', '🏙', nate),
         '',
         formatSection('Google Trends', '🔍', google),
@@ -190,16 +196,16 @@ async function main() {
         formatSection('Daum 트렌드', '🟡', daum),
         '',
         formatSection('Signal.bz', '🚥', signal),
-    ].join('\n');
+    ].join('\n'));
 
     // 2. 통합 인텔리전스 버즈 리포트 (커뮤니티 + 마인드맵)
-    const buzzSummary = [
+    const buzzSummary = dropBlockedLines([
         formatSection('종합 커뮤니티 트렌드 (TOP 20)', '🔥', comm),
         '',
         formatSection('주식 트렌드 마인드맵 (TOP 20)', '📈', stocksBuzz),
         '',
         formatSection('공모주 트렌드 마인드맵 (TOP 20)', '💎', ipoBuzz),
-    ].join('\n');
+    ].join('\n'));
 
     fs.writeFileSync('summary_main.txt', mainSummary, 'utf8');
     fs.writeFileSync('summary_buzz.txt', buzzSummary, 'utf8');
@@ -223,14 +229,14 @@ async function main() {
 
             // 1. 메인 리포트 발송 (기존 봇)
             const mainToken = process.env.TELEGRAM_BOT_TOKEN;
-            console.log(`Sending Main Report... (Token: ${mainToken ? mainToken.substring(0,6) : 'N/A'}...)`);
+            console.log('Sending Main Report...');
             execSync(`node ${notifyScript} --prefix "📑 [Main Rankings]" --html --force --token "${mainToken}"`, {
                 input: gap + mainSummary, encoding: 'utf-8', windowsHide: true
             });
 
             // 2. 인텔리전스 버즈 발송 (새로운 전용 봇)
             const buzzToken = process.env.TELEGRAM_BOT_TOKEN_BUZZ || mainToken;
-            console.log(`Sending Intelligence Buzz Report via dedicated bot... (Token: ${buzzToken ? buzzToken.substring(0,6) : 'N/A'}...)`);
+            console.log('Sending Intelligence Buzz Report via dedicated bot...');
             
             execSync(`node ${notifyScript} --prefix "🧠 [Intelligence Buzz]" --html --force --token "${buzzToken}"`, {
                 input: gap + buzzSummary, 
@@ -240,7 +246,8 @@ async function main() {
             
             console.log('✅ All specialized Telegram reports sent successfully.');
         } catch (e) {
-            console.error('❌ Failed to send Telegram summary:', e.message);
+            // 실행 실패 메시지에는 --token 값이 든 명령줄이 그대로 담긴다.
+            console.error('❌ Failed to send Telegram summary:', hideToken(e.message));
         }
     }
 }
