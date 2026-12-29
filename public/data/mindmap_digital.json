@@ -5,19 +5,19 @@
   },
   {
     "text": "블루투스",
-    "value": 21
+    "value": 22.7
   },
   {
     "text": "모니터",
-    "value": 20.2
+    "value": 18
   },
   {
     "text": "게이밍",
     "value": 17.5
   },
   {
-    "text": "청소기",
-    "value": 16.2
+    "text": "마우스",
+    "value": 15.3
   },
   {
     "text": "Pro",
@@ -32,28 +32,40 @@
     "value": 13.1
   },
   {
-    "text": "마우스",
-    "value": 13.1
-  },
-  {
     "text": "이어폰",
     "value": 11.3
   },
   {
-    "text": "로봇",
+    "text": "청소기",
+    "value": 11.3
+  },
+  {
+    "text": "배터리",
     "value": 10.7
   },
   {
-    "text": "레노버",
-    "value": 7.4
-  },
-  {
-    "text": "MSI",
-    "value": 7.4
-  },
-  {
     "text": "프로",
-    "value": 6.3
+    "value": 10.1
+  },
+  {
+    "text": "앤커",
+    "value": 9.9
+  },
+  {
+    "text": "갤럭시",
+    "value": 8
+  },
+  {
+    "text": "커피",
+    "value": 7.9
+  },
+  {
+    "text": "머신",
+    "value": 7.9
+  },
+  {
+    "text": "가습기",
+    "value": 7.9
   },
   {
     "text": "IPS",
@@ -64,27 +76,43 @@
     "value": 6
   },
   {
-    "text": "배터리",
-    "value": 5.6
+    "text": "보조",
+    "value": 6
   },
   {
-    "text": "앤커",
+    "text": "가열",
+    "value": 6
+  },
+  {
+    "text": "MSI",
     "value": 5.2
   },
   {
-    "text": "드리미",
+    "text": "레노버",
     "value": 5.2
   },
   {
-    "text": "충전식",
+    "text": "독거미",
     "value": 4.9
   },
   {
-    "text": "사운드코어",
+    "text": "AULA",
+    "value": 4.9
+  },
+  {
+    "text": "필립스",
+    "value": 4.9
+  },
+  {
+    "text": "삼성전자",
+    "value": 4.7
+  },
+  {
+    "text": "Master",
     "value": 4.5
   },
   {
-    "text": "Ultra",
+    "text": "사운드코어",
     "value": 4.5
   },
   {
@@ -92,12 +120,12 @@
     "value": 4.5
   },
   {
-    "text": "BLDC",
-    "value": 4.5
+    "text": "기계식",
+    "value": 4.2
   },
   {
-    "text": "에어프라이어",
-    "value": 4.5
+    "text": "MX",
+    "value": 4.2
   },
   {
     "text": "FHD",
@@ -128,10 +156,6 @@
     "value": 4.2
   },
   {
-    "text": "스마트",
-    "value": 4.2
-  },
-  {
     "text": "노이즈",
     "value": 4.2
   },
@@ -140,15 +164,7 @@
     "value": 4.2
   },
   {
-    "text": "커피",
-    "value": 4.2
-  },
-  {
-    "text": "머신",
-    "value": 4.2
-  },
-  {
-    "text": "가습기",
+    "text": "파워",
     "value": 4.2
   },
   {
@@ -160,19 +176,15 @@
     "value": 3.5
   },
   {
+    "text": "AI",
+    "value": 3.5
+  },
+  {
     "text": "로지텍코리아",
     "value": 3.5
   },
   {
-    "text": "인스타360",
-    "value": 3.5
-  },
-  {
-    "text": "젠하이저",
-    "value": 3.5
-  },
-  {
-    "text": "마이디어",
+    "text": "로봇",
     "value": 3.5
   },
   {
@@ -186,17 +198,5 @@
   {
     "text": "삼성",
     "value": 3.2
-  },
-  {
-    "text": "쿠쿠",
-    "value": 3.2
-  },
-  {
-    "text": "필립스",
-    "value": 3.2
-  },
-  {
-    "text": "AULA",
-    "value": 3.1
   }
 ]
